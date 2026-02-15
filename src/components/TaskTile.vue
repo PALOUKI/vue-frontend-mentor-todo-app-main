@@ -35,18 +35,13 @@
     }
 </style>
 
-<script>
-    import { useTaskStore } from './../stores/TaskStore.js'
-    export default {
-        props: ['task'],
-        setup(){
-           
-            const taskStore = useTaskStore();
+<script setup lang="ts">
+import { useTaskStore } from './../stores/TaskStore'
+import type { Task } from './../Type'
+    
+const props = defineProps<{
+    task: Task
+}>()
+const taskStore = useTaskStore();
 
-            return {
-                taskStore
-            }
-           
-        }
-    }
 </script>
