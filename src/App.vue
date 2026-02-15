@@ -81,6 +81,7 @@
             const currentFilter = ref('All')
             const taskTitle = ref('')
            
+            taskStore.fetchTasks()
 
             const filters = [
                 "All",
@@ -106,7 +107,7 @@
             const addTask = () => {
                 if(taskTitle.value.trim().length > 0){
                     taskStore.addTask({
-                        id: Date.now(),
+                        id: Math.floor(Math.random() * 10000),
                         title: taskTitle.value,
                         isCompleted: false
                     });

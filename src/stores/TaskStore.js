@@ -2,39 +2,7 @@ import { defineStore } from 'pinia'
 
 export const useTaskStore = defineStore('tasks', {
     state: () => ({
-                tasks: [
-                    {
-                        id: 1,
-                        title: "Complete online JavaScript course",
-                        isCompleted: true
-                    },
-                    {
-                        id: 2,
-                        title: "Jog around the park 3x",
-                        isCompleted: false
-                    },
-                    {
-                        id: 3,
-                        title: "10 minutes mediation",
-                        isCompleted: false
-                    },
-                    {
-                        id: 4,
-                        title: "Read for one our",
-                        isCompleted: false
-                    },            
-                    {
-                        id: 5,
-                        title: "Pick up groceries",
-                        isCompleted: false
-                    },
-                    {
-                        id: 6,
-                        title: "Complete Todo App on Frontend Mentor",
-                        isCompleted: false
-                    }
-        ]
-
+        tasks: []
     }),
     getters: {
         getActiveTasks(){
@@ -45,20 +13,73 @@ export const useTaskStore = defineStore('tasks', {
         }
     },
     actions: {
-        addTask(task) {
+        async fetchTasks(){
+            const response  = await fetch("http://localhost:3000/tasks")
+            const data = await response.json()
+            this.tasks = data
+        },
+
+        async addTask(task) {
+            const response = await fetch("http://localhost:3000/tasks", {
+                method: 'POST',
+                body: JSON.stringify(task),
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
             this.tasks.push(task)
-        },
-        removeTask(id) {
-            this.tasks = this.tasks.filter((t) => t.id !== id)
-        },
-        toggleTask(id) {
-            const task = this.tasks.find((t) => t.id === id)
-            if (task) {
-                task.isCompleted = !task.isCompleted
+            if(response.error){
+                console.log(response.error)
             }
         },
-        clearCompleted() {
-            this.tasks = this.tasks.filter((t) => t.isCompleted === false)
+
+        async removeTask(id) {
+            try {
+                    const response = await fetch(`http://localhost:3000/tasks/${id}`, {
+                        method: 'DELETE'
+                    })
+                    if(!response.ok){
+                        throw new Error("Impossible de supprimer la tâche sur le serveur")
+                    }
+                    this.tasks = this.tasks.filter((t) => t.id !== id)
+            }catch(error){
+                console.error("erreur lors de la suppression: " + error.message)
+            } 
+        },
+
+        async toggleTask(id) {
+            const task = this.tasks.find((t) => t.id === id)
+            if (task) {
+                try {
+                    const response = await fetch(`http://localhost:3000/tasks/${id}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({isCompleted: !task.isCompleted}),
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    })
+
+                    if(!response.ok){
+                        throw new Error("Impossible de modifier le toggle sur le serveur")
+                    }
+
+                    task.isCompleted = !task.isCompleted
+
+                }catch(error) {
+                    console.error("Erreur lors de la modification du statut: " + error)
+                }
+                
+            }
+        },
+
+        async clearCompleted() {
+            const completedTasks = this.getCompletedTasks
+            await Promise.all(completedTasks.map((task) => {
+                fetch(`http://localhost:3000/tasks/${task.id}`, {
+                    method: 'DELETE'
+                })
+            }))
+            this.tasks = this.getActiveTasks
         }
     }
 })
